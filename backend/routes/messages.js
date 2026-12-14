@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
+const { messageLimiter, lookupLimiter } = require('../middleware/rateLimit');
 const {
   createMessage,
   lookupMessages,
@@ -11,8 +12,8 @@ const {
 } = require('../controllers/messageController');
 
 // Public
-router.post('/', createMessage);
-router.get('/lookup', lookupMessages);
+router.post('/', messageLimiter, createMessage);
+router.get('/lookup', lookupLimiter, lookupMessages);
 
 // Admin
 router.get('/', auth, getMessages);

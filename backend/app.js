@@ -4,6 +4,14 @@ const path = require('path');
 
 const app = express();
 
+// Hostinger's proxy adds the visitor's real address as the last entry of
+// X-Forwarded-For, so trust exactly one hop. req.ip is then the visitor's
+// address (used by the rate limits). Override with TRUST_PROXY if hosting changes.
+const trustProxy = process.env.TRUST_PROXY;
+app.set('trust proxy', trustProxy === undefined ? 1
+  : /^\d+$/.test(trustProxy) ? Number(trustProxy)
+  : trustProxy === 'true' ? true : trustProxy === 'false' ? false : trustProxy);
+
 // CORS — only the storefront and local development may call the API
 const allowedOrigins = [
   'http://localhost:5500',
@@ -51,22 +59,6 @@ app.get('/', (req, res) => {
 
 // Health check
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
-
-// TEMPORARY (rate limiting prep): shows the caller only their own address as
-// the app sees it, to learn how Hostinger forwards it. Remove after use.
-app.get('/api/_whoami', (req, res) => {
-  const h = req.headers;
-  res.json({
-    socket: req.socket.remoteAddress,
-    xForwardedFor: h['x-forwarded-for'] || null,
-    xRealIp: h['x-real-ip'] || null,
-    forwarded: h['forwarded'] || null,
-    cfConnectingIp: h['cf-connecting-ip'] || null,
-    trueClientIp: h['true-client-ip'] || null,
-    xClientIp: h['x-client-ip'] || null,
-    other: Object.keys(h).filter(k => /ip|forward|client|hcdn|via/i.test(k)),
-  });
-});
 
 // Unknown routes
 app.use((req, res) => res.status(404).json({ message: 'Not found' }));
