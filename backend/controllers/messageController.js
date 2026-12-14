@@ -72,30 +72,25 @@ exports.createMessage = async (req, res) => {
 };
 
 // GET /api/messages/lookup?phone=...&reference=MSG-XXXXXX — customer reads one thread (public)
-// TEMPORARY: without a reference, falls back to the old phone-only lookup so the
-// currently deployed help center keeps working. Remove that fallback (step 4c)
-// once the new help center page is uploaded.
+// Both the phone number and the reference code are required.
 exports.lookupMessages = async (req, res) => {
   try {
     const phone = typeof req.query.phone === 'string' ? req.query.phone.trim() : '';
     if (!phone) return res.status(400).json({ message: 'Phone number is required' });
-
-    if (req.query.reference !== undefined) {
-      const reference = normalizeReference(req.query.reference);
-      if (!reference) {
-        return res.status(400).json({ message: 'That reference code doesn\'t look right. It looks like MSG-ABC234.' });
-      }
-      const m = await Message.findOne({ reference });
-      // Compare digits only, so "024 400 0000" matches "0244000000".
-      const digits = (s) => String(s || '').replace(/\D/g, '');
-      const match = m && digits(m.phone) !== '' && digits(m.phone) === digits(phone);
-      // Same answer whether the code is wrong or the phone doesn't match.
-      return res.json(match ? [publicThread(m)] : []);
+    if (req.query.reference === undefined || req.query.reference === '') {
+      return res.status(400).json({ message: 'Reference code is required' });
     }
 
-    // Legacy phone-only lookup (to be removed in step 4c)
-    const messages = await Message.find({ phone }).sort({ createdAt: -1 });
-    res.json(messages.map(publicThread));
+    const reference = normalizeReference(req.query.reference);
+    if (!reference) {
+      return res.status(400).json({ message: 'That reference code doesn\'t look right. It looks like MSG-ABC234.' });
+    }
+    const m = await Message.findOne({ reference });
+    // Compare digits only, so "024 400 0000" matches "0244000000".
+    const digits = (s) => String(s || '').replace(/\D/g, '');
+    const match = m && digits(m.phone) !== '' && digits(m.phone) === digits(phone);
+    // Same answer whether the code is wrong or the phone doesn't match.
+    res.json(match ? [publicThread(m)] : []);
   } catch (err) {
     console.error('Lookup messages error:', err);
     res.status(500).json({ message: 'Server error' });
