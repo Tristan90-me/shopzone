@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { login, setup } = require('../controllers/authController');
+const { login } = require('../controllers/authController');
 
 router.post('/login', login);
-router.post('/setup', setup);
+
+// There is deliberately no public setup route. To create an admin account,
+// run `node scripts/create-admin.js` with access to the server's .env.
 
 module.exports = router;

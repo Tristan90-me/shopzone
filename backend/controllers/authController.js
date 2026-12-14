@@ -4,7 +4,11 @@ const jwt = require('jsonwebtoken');
 // POST /api/auth/login
 exports.login = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ message: 'Username and password are required' });
+    }
+
     const admin = await Admin.findOne({ username });
     if (!admin) return res.status(401).json({ message: 'Invalid credentials' });
 
@@ -14,21 +18,7 @@ exports.login = async (req, res) => {
     const token = jwt.sign({ id: admin._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, username: admin.username });
   } catch (err) {
+    console.error('Login error:', err);
     res.status(500).json({ message: 'Server error' });
-  }
-};
-
-// POST /api/auth/setup — create first admin (run once)
-exports.setup = async (req, res) => {
-  try {
-    const exists = await Admin.findOne();
-    if (exists) return res.status(400).json({ message: 'Admin already exists' });
-
-    const { username, password } = req.body;
-    const admin = await Admin.create({ username, password });
-    res.status(201).json({ message: 'Admin created', username: admin.username });
-  } catch (err) {
-    console.error('SETUP ERROR:', err); // 👈 add this
-    res.status(500).json({ message: 'Server error', error: err.message }); // 👈 and this
   }
 };

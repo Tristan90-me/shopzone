@@ -149,7 +149,7 @@ exports.getBestSellers = async (req, res) => {
 
     res.json(results);
   } catch (err) {
-    console.error('Best sellers error:', err.message);
-    res.status(500).json({ message: 'Server error', error: err.message });
+    console.error('Best sellers error:', err);
+    res.status(500).json({ message: 'Server error' });
   }
 };

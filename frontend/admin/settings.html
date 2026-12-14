@@ -477,7 +477,10 @@
           body: JSON.stringify(payload),
         });
 
-        if (!res.ok) throw new Error('Settings save failed');
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.message || 'Failed to save settings');
+        }
         currentSettings = await res.json();
         pendingToggles = {};
 
@@ -509,8 +512,8 @@
           showToast('Settings saved!', 'success');
         }
 
-      } catch {
-        showToast('Failed to save settings', 'error');
+      } catch (err) {
+        showToast(err instanceof TypeError ? 'Failed to save settings' : err.message, 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = `
