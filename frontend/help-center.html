@@ -721,6 +721,7 @@
   <div id="footer-root"></div>
 
   <script src="js/cart.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script>
     // FAQ accordion
@@ -752,7 +753,7 @@
     }, { threshold: 0.1 });
     revealEls.forEach(el => observer.observe(el));
 
-   const API ='https://api.baabahanson.com/api';;
+   const API = API_BASE; // set in js/config.js
 
 // Tab switching
 function switchMessageTab(tab, btn) {

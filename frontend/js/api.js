@@ -2,7 +2,7 @@
    api.js — Centralized API calls
 ============================================ */
 
-const API_BASE ='https://api.baabahanson.com/api';;
+// API_BASE comes from js/config.js, which must be loaded first.
 
 async function apiFetch(endpoint, options = {}) {
   const token = localStorage.getItem('adminToken');

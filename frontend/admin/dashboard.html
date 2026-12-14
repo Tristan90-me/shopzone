@@ -143,55 +143,10 @@
     </div>
   </div>
 
+  <script src="../js/config.js"></script>
+  <script src="js/admin.js"></script>
   <script>
-    const API ='https://api.baabahanson.com/api';;
 
-    function authHeaders() {
-      return {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('adminToken')}`
-      };
-    }
-
-    function logout() {
-      localStorage.removeItem('adminToken');
-      localStorage.removeItem('adminUser');
-      window.location.href = 'login.html';
-    }
-
-    function requireAuth() {
-      if (!localStorage.getItem('adminToken')) {
-        window.location.href = 'login.html';
-      }
-    }
-
-    function openSidebar() {
-      document.getElementById('sidebar').classList.add('open');
-      document.getElementById('mobileOverlay').classList.add('open');
-    }
-    function closeSidebar() {
-      document.getElementById('sidebar').classList.remove('open');
-      document.getElementById('mobileOverlay').classList.remove('open');
-    }
-
-    let _adminCurrency = { symbol: 'GH₵', position: 'before' };
-
-    async function loadAdminCurrency() {
-      try {
-        const s = await fetch(`${API}/settings`).then(r => r.json());
-        _adminCurrency = {
-          symbol:   s.currencySymbol   || 'GH₵',
-          position: s.currencyPosition || 'before',
-        };
-      } catch {}
-    }
-
-    function formatCurrency(n) {
-      const num = Number(n).toFixed(2);
-      return _adminCurrency.position === 'after'
-        ? num + _adminCurrency.symbol
-        : _adminCurrency.symbol + num;
-    }
 
     function formatDate(d) {
       return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

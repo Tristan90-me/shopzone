@@ -252,48 +252,14 @@
     }
   </style>
 
+  <script src="../js/config.js"></script>
+  <script src="js/admin.js"></script>
   <script>
-    const API ='https://api.baabahanson.com/api';;
     let allMessages = [];
     let activeStatus = '';
     let deleteTargetId = null;
     let activeMessageId = null;
 
-    function authHeaders() {
-      return {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('adminToken')}`
-      };
-    }
-    function requireAuth() {
-      if (!localStorage.getItem('adminToken')) window.location.href = 'login.html';
-    }
-    function logout() {
-      localStorage.removeItem('adminToken');
-      localStorage.removeItem('adminUser');
-      window.location.href = 'login.html';
-    }
-    function openSidebar() {
-      document.getElementById('sidebar').classList.add('open');
-      document.getElementById('mobileOverlay').classList.add('open');
-    }
-    function closeSidebar() {
-      document.getElementById('sidebar').classList.remove('open');
-      document.getElementById('mobileOverlay').classList.remove('open');
-    }
-    function showToast(msg, type = 'success') {
-      let container = document.querySelector('.toast-container');
-      if (!container) {
-        container = document.createElement('div');
-        container.className = 'toast-container';
-        document.body.appendChild(container);
-      }
-      const toast = document.createElement('div');
-      toast.className = `toast ${type}`;
-      toast.textContent = msg;
-      container.appendChild(toast);
-      setTimeout(() => toast.remove(), 3000);
-    }
     function formatDate(d) {
       return new Date(d).toLocaleDateString('en-GB', {
         day: 'numeric', month: 'short', year: 'numeric',

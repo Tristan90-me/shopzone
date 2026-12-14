@@ -115,12 +115,20 @@
     </div>
   </div>
 
+  <script src="../js/config.js"></script>
   <script>
-    const API ='https://api.baabahanson.com/api';;
+    const API = API_BASE; // set in ../js/config.js
 
     // Redirect if already logged in
     if (localStorage.getItem('adminToken')) {
       window.location.href = 'dashboard.html';
+    }
+
+    // Sent here by admin.js because the login expired or the password was changed elsewhere
+    if (new URLSearchParams(window.location.search).has('expired')) {
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.textContent = 'Your session has expired. Please log in again.';
+      errorMsg.style.display = 'block';
     }
 
     document.addEventListener('keydown', (e) => {

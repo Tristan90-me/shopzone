@@ -216,69 +216,15 @@
     </div>
   </div>
 
+  <script src="../js/config.js"></script>
+  <script src="js/admin.js"></script>
   <script>
-    const API ='https://api.baabahanson.com/api';;
     let allProducts = [];
     let deleteTargetId = null;
     let keptImages = [];
     let keptPublicIds = [];
     let newFilePreviews = [];
 
-    function authHeaders() {
-      return { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` };
-    }
-
-    function requireAuth() {
-      if (!localStorage.getItem('adminToken')) window.location.href = 'login.html';
-    }
-
-    function logout() {
-      localStorage.removeItem('adminToken');
-      localStorage.removeItem('adminUser');
-      window.location.href = 'login.html';
-    }
-
-    function openSidebar() {
-      document.getElementById('sidebar').classList.add('open');
-      document.getElementById('mobileOverlay').classList.add('open');
-    }
-    function closeSidebar() {
-      document.getElementById('sidebar').classList.remove('open');
-      document.getElementById('mobileOverlay').classList.remove('open');
-    }
-
-    function showToast(msg, type = 'success') {
-      let container = document.querySelector('.toast-container');
-      if (!container) {
-        container = document.createElement('div');
-        container.className = 'toast-container';
-        document.body.appendChild(container);
-      }
-      const toast = document.createElement('div');
-      toast.className = `toast ${type}`;
-      toast.textContent = msg;
-      container.appendChild(toast);
-      setTimeout(() => toast.remove(), 3000);
-    }
-
-    let _adminCurrency = { symbol: 'GH₵', position: 'before' };
-
-    async function loadAdminCurrency() {
-      try {
-        const s = await fetch(`${API}/settings`).then(r => r.json());
-        _adminCurrency = {
-          symbol:   s.currencySymbol   || 'GH₵',
-          position: s.currencyPosition || 'before',
-        };
-      } catch {}
-    }
-
-    function formatCurrency(n) {
-      const num = Number(n).toFixed(2);
-      return _adminCurrency.position === 'after'
-        ? num + _adminCurrency.symbol
-        : _adminCurrency.symbol + num;
-    }
 
     function formatDate(d) {
       return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -453,7 +399,7 @@ async function saveProduct() {
 
     const res = await fetch(url, {
       method,
-      headers: authHeaders(),
+      headers: authHeaders({ json: false }), // FormData sets its own Content-Type
       body: formData,
     });
 
@@ -576,7 +522,7 @@ async function saveProduct() {
 
     const res = await fetch(url, {
       method,
-      headers: authHeaders(),
+      headers: authHeaders({ json: false }), // FormData sets its own Content-Type
       body: formData,
     });
 
