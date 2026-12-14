@@ -449,7 +449,7 @@ window.addEventListener('load', () => {
     if (urlParams.get('search')) document.getElementById('navSearchInput') && (document.getElementById('navSearchInput').value = urlParams.get('search'));
 
     function formatCurrency(n) {
-  return formatCurrencyWith(n, _currencySettings || { symbol: '$', position: 'before' });
+  return formatCurrencyWith(n, _currencySettings);
 }
 
     // Product cards come from productCardHtml() in js/cart.js

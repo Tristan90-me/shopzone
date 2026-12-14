@@ -169,8 +169,7 @@ function imgFallback(img) {
 
 // Price using the store's currency settings (loaded by api.js).
 function storePrice(n) {
-  return formatCurrencyWith(n, (typeof _currencySettings !== 'undefined' && _currencySettings)
-    || { symbol: '$', position: 'before' });
+  return formatCurrencyWith(n, typeof _currencySettings !== 'undefined' ? _currencySettings : null);
 }
 
 // The product card used on the home, products and product pages.

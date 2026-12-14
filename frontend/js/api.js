@@ -42,18 +42,21 @@ async function loadCurrencySettings() {
   if (_currencySettings) return _currencySettings;
   try {
     const s = await SettingsAPI.get();
+    const d = globalThis.DEFAULT_CURRENCY || {};
     _currencySettings = {
-      symbol:   s.currencySymbol   || '$',
-      code:     s.currencyCode     || 'USD',
-      position: s.currencyPosition || 'before',
+      symbol:   s.currencySymbol   || d.symbol,
+      code:     s.currencyCode     || d.code,
+      position: s.currencyPosition || d.position,
     };
   } catch {
-    _currencySettings = { symbol: '$', code: 'USD', position: 'before' };
+    _currencySettings = { ...globalThis.DEFAULT_CURRENCY };
   }
   return _currencySettings;
 }
 
+// Without settings (not loaded yet, or failed) the default from js/config.js is used
 function formatCurrencyWith(amount, settings) {
+  settings = settings || _currencySettings || globalThis.DEFAULT_CURRENCY;
   const num = Number(amount).toFixed(2);
   return settings.position === 'after'
     ? `${num}${settings.symbol}`

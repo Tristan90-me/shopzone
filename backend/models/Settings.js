@@ -6,8 +6,8 @@ const settingsSchema = new mongoose.Schema({
   pickupEnabled:    { type: Boolean, default: true },
   pickupAddress:    { type: String, default: '' },
   storeName:        { type: String, default: 'ShopZone' },
-  currencyCode:     { type: String, default: 'USD' },
-  currencySymbol:   { type: String, default: '$' },
+  currencyCode:     { type: String, default: 'GHS' },
+  currencySymbol:   { type: String, default: '₵' },
   currencyPosition: { type: String, default: 'before' },
 }, { timestamps: true });
 

@@ -356,10 +356,15 @@
       document.getElementById('pickupAddress').value = s.pickupAddress || '';
 
       // ── Currency ──
-      document.getElementById('currencyCode').value = s.currencyCode || 'USD';
-      document.getElementById('currencySymbol').value = s.currencySymbol || '$';
-      document.getElementById('currencyPosition').value = s.currencyPosition || 'before';
-      buildCurrencyPills(s.currencyCode || 'USD');
+      const cur = {
+        code: s.currencyCode || DEFAULT_CURRENCY.code,
+        symbol: s.currencySymbol || DEFAULT_CURRENCY.symbol,
+        position: s.currencyPosition || DEFAULT_CURRENCY.position,
+      };
+      document.getElementById('currencyCode').value = cur.code;
+      document.getElementById('currencySymbol').value = cur.symbol;
+      document.getElementById('currencyPosition').value = cur.position;
+      buildCurrencyPills(cur.code);
       updateCurrencyPreview();
 
       clearAccountFields();
@@ -464,7 +469,7 @@
     }
 
     function updateCurrencyPreview() {
-      const symbol   = document.getElementById('currencySymbol').value || '$';
+      const symbol   = document.getElementById('currencySymbol').value || DEFAULT_CURRENCY.symbol;
       const position = document.getElementById('currencyPosition').value || 'before';
       const preview  = position === 'after' ? `49.99${symbol}` : `${symbol}49.99`;
       document.getElementById('currencyPreview').textContent = preview;
@@ -487,9 +492,10 @@
             ? pendingToggles.pickupEnabled
             : currentSettings.pickupEnabled,
           pickupAddress: document.getElementById('pickupAddress').value.trim(),
-          currencyCode:     document.getElementById('currencyCode').value.trim() || 'USD',
-          currencySymbol:   document.getElementById('currencySymbol').value.trim() || '$',
-          currencyPosition: document.getElementById('currencyPosition').value || 'before',
+          // Sent as typed: a blank code or symbol is refused by the server with a message
+          currencyCode:     document.getElementById('currencyCode').value.trim(),
+          currencySymbol:   document.getElementById('currencySymbol').value.trim(),
+          currencyPosition: document.getElementById('currencyPosition').value || DEFAULT_CURRENCY.position,
         };
 
         // Save store settings

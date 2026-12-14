@@ -77,14 +77,15 @@ function showToast(msg, type = 'success') {
 }
 
 // ── Currency (from store settings) ──
-let _adminCurrency = { symbol: 'GH₵', position: 'before' };
+// Until the settings load (or if they can't), use the default from js/config.js
+let _adminCurrency = { ...globalThis.DEFAULT_CURRENCY };
 
 async function loadAdminCurrency() {
   try {
     const s = await fetch(`${API}/settings`).then(r => r.json());
     _adminCurrency = {
-      symbol:   s.currencySymbol   || 'GH₵',
-      position: s.currencyPosition || 'before',
+      symbol:   s.currencySymbol   || DEFAULT_CURRENCY.symbol,
+      position: s.currencyPosition || DEFAULT_CURRENCY.position,
     };
   } catch {}
 }

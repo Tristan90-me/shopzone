@@ -446,7 +446,7 @@
     let quantity = 1;
 
     function formatCurrency(n) {
-  return formatCurrencyWith(n, _currencySettings || { symbol: '$', position: 'before' });
+  return formatCurrencyWith(n, _currencySettings);
 }
 
     function getStockBadge(stock) {
