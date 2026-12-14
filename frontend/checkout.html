@@ -312,12 +312,12 @@
           <div class="form-section-body">
             <div class="form-group">
               <label class="form-label" for="customerName">Full Name</label>
-              <input class="form-input" type="text" id="customerName"
+              <input class="form-input" type="text" id="customerName" maxlength="100"
                 placeholder="e.g. John Mensah" autocomplete="name">
             </div>
             <div class="form-group" style="margin-bottom:0">
               <label class="form-label" for="customerPhone">Phone Number</label>
-              <input class="form-input" type="tel" id="customerPhone"
+              <input class="form-input" type="tel" id="customerPhone" maxlength="30"
                 placeholder="e.g. 0244000000" autocomplete="tel">
             </div>
           </div>
@@ -349,7 +349,7 @@
             <div class="address-field show" id="addressField">
               <div class="form-group" style="margin-bottom:0">
                 <label class="form-label" for="deliveryAddress">Delivery Address</label>
-                <textarea class="form-input" id="deliveryAddress"
+                <textarea class="form-input" id="deliveryAddress" maxlength="500"
                   placeholder="Enter your full delivery address..."
                   rows="3" style="resize:vertical"></textarea>
               </div>
@@ -366,7 +366,7 @@
           <div class="form-section-body">
             <div class="form-group" style="margin-bottom:0">
               <label class="form-label" for="orderNote">Special Instructions</label>
-              <textarea class="form-input" id="orderNote"
+              <textarea class="form-input" id="orderNote" maxlength="1000"
                 placeholder="e.g. Leave at the gate, call before delivery..."
                 rows="2" style="resize:vertical"></textarea>
             </div>

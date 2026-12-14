@@ -44,6 +44,15 @@ exports.placeOrder = async (req, res) => {
     if (!customer?.phone || !String(customer.phone).trim()) {
       return res.status(400).json({ message: 'Phone number is required' });
     }
+    const tooLong = [
+      [customer.name, 100, 'Name'],
+      [customer.phone, 30, 'Phone number'],
+      [deliveryAddress, 500, 'Delivery address'],
+      [note, 1000, 'Order note'],
+    ].find(([v, max]) => v != null && String(v).trim().length > max);
+    if (tooLong) {
+      return res.status(400).json({ message: `${tooLong[2]} must be at most ${tooLong[1]} characters` });
+    }
     if (!['pickup', 'delivery'].includes(deliveryType)) {
       return res.status(400).json({ message: 'Delivery type is required' });
     }

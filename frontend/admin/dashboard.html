@@ -214,10 +214,10 @@
       }
       document.getElementById('recentOrdersBody').innerHTML = recent.map(o => `
         <tr style="cursor:pointer" onclick="window.location='orders.html'">
-          <td><strong>${o.orderNumber}</strong></td>
+          <td><strong>${escapeHtml(o.orderNumber)}</strong></td>
           <td>
-            <div style="font-weight:600">${o.customer?.name || '—'}</div>
-            <div class="td-muted">${o.customer?.phone || ''}</div>
+            <div style="font-weight:600">${escapeHtml(o.customer?.name || '—')}</div>
+            <div class="td-muted">${escapeHtml(o.customer?.phone || '')}</div>
           </td>
           <td class="td-muted">${o.items.length} item${o.items.length !== 1 ? 's' : ''}</td>
           <td><strong>${formatCurrency(o.total)}</strong></td>
@@ -237,9 +237,9 @@
       document.getElementById('lowStockBody').innerHTML = low.map(p => `
         <tr>
           <td>
-            <div style="font-weight:600;font-size:13px">${p.name}</div>
+            <div style="font-weight:600;font-size:13px">${escapeHtml(p.name)}</div>
           </td>
-          <td class="td-muted">${p.category}</td>
+          <td class="td-muted">${escapeHtml(p.category)}</td>
           <td>
             <span class="${p.stock === 0 ? 'stock-out' : 'stock-low'}">
               ${p.stock === 0 ? 'Out of stock' : p.stock + ' left'}

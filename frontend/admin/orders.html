@@ -310,12 +310,12 @@
           <td>
             <strong style="cursor:pointer;color:var(--accent)"
               onclick="openOrderModal('${o._id}')">
-              ${o.orderNumber}
+              ${escapeHtml(o.orderNumber)}
             </strong>
           </td>
           <td>
-            <div style="font-weight:600">${o.customer?.name || '—'}</div>
-            <div class="td-muted">${o.customer?.phone || ''}</div>
+            <div style="font-weight:600">${escapeHtml(o.customer?.name || '—')}</div>
+            <div class="td-muted">${escapeHtml(o.customer?.phone || '')}</div>
           </td>
           <td>
             <span class="td-muted">${o.items.length} item${o.items.length !== 1 ? 's' : ''}</span>
@@ -392,11 +392,11 @@
         <div class="modal-section-title">Customer</div>
         <div class="detail-row">
           <span class="detail-label">Name</span>
-          <span class="detail-val">${o.customer?.name || '—'}</span>
+          <span class="detail-val">${escapeHtml(o.customer?.name || '—')}</span>
         </div>
         <div class="detail-row">
           <span class="detail-label">Phone</span>
-          <span class="detail-val">${o.customer?.phone || '—'}</span>
+          <span class="detail-val">${escapeHtml(o.customer?.phone || '—')}</span>
         </div>
 
         <div class="modal-section-title">Delivery</div>
@@ -407,7 +407,7 @@
         ${o.deliveryAddress ? `
         <div class="detail-row">
           <span class="detail-label">Address</span>
-          <span class="detail-val">${o.deliveryAddress}</span>
+          <span class="detail-val">${escapeHtml(o.deliveryAddress)}</span>
         </div>` : ''}
         <div class="detail-row">
           <span class="detail-label">Status</span>
@@ -422,7 +422,7 @@
         ${o.items.map(item => `
           <div class="order-item-row">
             <div>
-              <div style="font-weight:600">${item.name}</div>
+              <div style="font-weight:600">${escapeHtml(item.name)}</div>
               <div style="font-size:12px;color:var(--text-muted)">
                 ${formatCurrency(item.price)} × ${item.quantity}
               </div>
@@ -447,7 +447,7 @@
         ${o.note ? `
         <div class="modal-section-title">Note</div>
         <div style="background:var(--bg-subtle);border-radius:var(--radius);padding:12px;font-size:13px;color:var(--text-muted)">
-          ${o.note}
+          ${escapeHtml(o.note)}
         </div>` : ''}
 
         <div style="margin-top:20px">

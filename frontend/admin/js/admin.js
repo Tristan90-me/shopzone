@@ -5,6 +5,14 @@
 
 const API = API_BASE;
 
+// Make any value safe to insert into HTML (text or a quoted attribute).
+// Use it for EVERYTHING that came from a customer or a form: names, phones,
+// addresses, notes, messages, product names, image URLs, etc.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // Headers for authenticated admin requests.
 // Pass { json: false } when sending FormData (e.g. product images).
 function authHeaders({ json = true } = {}) {
