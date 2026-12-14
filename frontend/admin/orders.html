@@ -86,6 +86,9 @@
         <button class="status-tab" data-status="pickedup" onclick="setStatusFilter('pickedup', this)">
           Picked Up <span class="tab-count" id="count-pickedup">0</span>
         </button>
+        <button class="status-tab" data-status="cancelled" onclick="setStatusFilter('cancelled', this)">
+          Cancelled <span class="tab-count" id="count-cancelled">0</span>
+        </button>
       </div>
 
       <!-- Search + filter bar -->
@@ -188,6 +191,8 @@
     .status-select.status-ready    { background-color: var(--status-ready-bg);     color: var(--status-ready-text); }
     .status-select.status-delivered{ background-color: var(--status-delivered-bg); color: var(--status-delivered-text); }
     .status-select.status-pickedup { background-color: var(--status-pickedup-bg);  color: var(--status-pickedup-text); }
+    .status-select.status-cancelled{ background-color: var(--status-cancelled-bg); color: var(--status-cancelled-text); }
+    .status-select:disabled { cursor: not-allowed; opacity: 0.85; }
 
     /* Detail modal rows */
     .detail-row {
@@ -304,7 +309,7 @@
     }
 
     function updateCounts() {
-      const statuses = ['pending', 'ready', 'delivered', 'pickedup'];
+      const statuses = ['pending', 'ready', 'delivered', 'pickedup', 'cancelled'];
       document.getElementById('count-all').textContent = allOrders.length;
       statuses.forEach(s => {
         const el = document.getElementById(`count-${s}`);
@@ -381,11 +386,13 @@
           <td>
             <select class="status-select status-${o.status}"
               onchange="updateStatus('${o._id}', this)"
+              ${o.status === 'cancelled' ? 'disabled' : ''}
               title="Change order status">
               <option value="pending"   ${o.status === 'pending'   ? 'selected' : ''}>Pending</option>
               <option value="ready"     ${o.status === 'ready'     ? 'selected' : ''}>Ready</option>
               <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Delivered</option>
               <option value="pickedup"  ${o.status === 'pickedup'  ? 'selected' : ''}>Picked Up</option>
+              <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
             </select>
           </td>
         </tr>`).join('');
@@ -394,10 +401,17 @@
     /* ── Update order status ── */
     async function updateStatus(orderId, selectEl) {
       const newStatus = selectEl.value;
-      const oldStatus = selectEl.className.replace('status-select status-', '');
+      // The modal select also carries 'form-select', so pick the status class out explicitly
+      const oldStatus = (selectEl.className.match(/status-(pending|ready|delivered|pickedup|cancelled)\b/) || [])[1];
+
+      if (newStatus === 'cancelled' &&
+          !confirm('Cancel this order? Its items will be put back in stock. A cancelled order cannot be reopened.')) {
+        selectEl.value = oldStatus;
+        return;
+      }
 
       // Optimistic UI update
-      selectEl.className = `status-select status-${newStatus}`;
+      selectEl.className = selectEl.className.replace(`status-${oldStatus}`, `status-${newStatus}`);
 
       try {
         const res = await fetch(`${API}/orders/${orderId}/status`, {
@@ -406,18 +420,21 @@
           body: JSON.stringify({ status: newStatus }),
         });
 
-        if (!res.ok) throw new Error();
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.message || 'Failed to update status');
+        }
 
         // Update local data
         const order = allOrders.find(o => o._id === orderId);
         if (order) order.status = newStatus;
         updateCounts();
         showToast(`Order marked as ${newStatus}`, 'success');
-      } catch {
+      } catch (err) {
         // Revert on failure
         selectEl.value = oldStatus;
-        selectEl.className = `status-select status-${oldStatus}`;
-        showToast('Failed to update status', 'error');
+        selectEl.className = selectEl.className.replace(`status-${newStatus}`, `status-${oldStatus}`);
+        showToast(err.message || 'Failed to update status', 'error');
       }
     }
 
@@ -493,11 +510,13 @@
         <div style="margin-top:20px">
           <label class="form-label">Update Status</label>
           <select class="form-select status-select status-${o.status}"
-            onchange="updateStatusFromModal('${o._id}', this)">
+            onchange="updateStatusFromModal('${o._id}', this)"
+            ${o.status === 'cancelled' ? 'disabled' : ''}>
             <option value="pending"   ${o.status === 'pending'   ? 'selected' : ''}>Pending</option>
             <option value="ready"     ${o.status === 'ready'     ? 'selected' : ''}>Ready</option>
             <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Delivered</option>
             <option value="pickedup"  ${o.status === 'pickedup'  ? 'selected' : ''}>Picked Up</option>
+              <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
           </select>
         </div>`;
 
@@ -506,8 +525,9 @@
 
     async function updateStatusFromModal(orderId, selectEl) {
       await updateStatus(orderId, selectEl);
-      // Refresh the table row status badge
+      // Refresh the table row status badge, and the modal (a cancelled order's select becomes locked)
       filterOrders();
+      openOrderModal(orderId);
     }
 
     function closeModal() {

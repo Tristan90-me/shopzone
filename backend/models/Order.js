@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 
+const ORDER_STATUSES = ['pending', 'ready', 'delivered', 'pickedup', 'cancelled'];
+
 const orderItemSchema = new mongoose.Schema({
   product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: false },
   name: String,
@@ -8,7 +10,8 @@ const orderItemSchema = new mongoose.Schema({
 });
 
 const orderSchema = new mongoose.Schema({
-  orderNumber: { type: String, unique: true },
+  // Assigned by the order controller from the 'order' counter (see utils/orderNumber.js)
+  orderNumber: { type: String, unique: true, required: true },
   customer: {
     phone: { type: String, required: true },
     name: { type: String, default: '' },
@@ -26,17 +29,15 @@ const orderSchema = new mongoose.Schema({
   note: { type: String, default: '' },
   status: {
     type: String,
-    enum: ['pending', 'ready', 'delivered', 'pickedup'],
+    enum: ORDER_STATUSES,
     default: 'pending',
   },
+  // True when placing this order reduced product stock. Orders placed before
+  // stock tracking existed are false, so cancelling them must not add stock back.
+  stockDeducted: { type: Boolean, default: false },
 }, { timestamps: true });
 
-// Auto-generate order number before saving
-orderSchema.pre('save', async function () {
-  if (!this.orderNumber) {
-    const count = await mongoose.model('Order').countDocuments();
-    this.orderNumber = 'ORD-' + String(count + 1).padStart(4, '0');
-  }
-});
+const Order = mongoose.model('Order', orderSchema);
+Order.STATUSES = ORDER_STATUSES;
 
-module.exports = mongoose.model('Order', orderSchema);
+module.exports = Order;

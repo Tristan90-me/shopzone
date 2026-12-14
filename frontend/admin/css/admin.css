@@ -36,6 +36,8 @@
   --status-delivered-text: #3b6d11;
   --status-pickedup-bg: #eeecea;
   --status-pickedup-text: #5f5e5a;
+  --status-cancelled-bg: #fdeaea;
+  --status-cancelled-text: #b42318;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -291,6 +293,7 @@ tbody tr:hover { background: var(--bg-subtle); }
 .status-ready    { background: var(--status-ready-bg);     color: var(--status-ready-text); }
 .status-delivered{ background: var(--status-delivered-bg); color: var(--status-delivered-text); }
 .status-pickedup { background: var(--status-pickedup-bg);  color: var(--status-pickedup-text); }
+.status-cancelled{ background: var(--status-cancelled-bg); color: var(--status-cancelled-text); }
 .status-dot {
   width: 5px; height: 5px;
   border-radius: 50%; background: currentColor;

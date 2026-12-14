@@ -202,7 +202,9 @@
     }
 
     function renderStats(orders, products) {
-      const totalRevenue = orders.reduce((s, o) => s + o.total, 0);
+      const totalRevenue = orders
+        .filter(o => o.status !== 'cancelled')
+        .reduce((s, o) => s + o.total, 0);
       const pending = orders.filter(o => o.status === 'pending').length;
       const outOfStock = products.filter(p => p.stock === 0).length;
 
@@ -292,8 +294,8 @@
     }
 
     function renderStatusBreakdown(orders) {
-      const statuses = ['pending', 'ready', 'delivered', 'pickedup'];
-      const labels = { pending: 'Pending', ready: 'Ready', delivered: 'Delivered', pickedup: 'Picked Up' };
+      const statuses = ['pending', 'ready', 'delivered', 'pickedup', 'cancelled'];
+      const labels = { pending: 'Pending', ready: 'Ready', delivered: 'Delivered', pickedup: 'Picked Up', cancelled: 'Cancelled' };
       const total = orders.length || 1;
 
       document.getElementById('statusBreakdown').innerHTML = statuses.map(s => {

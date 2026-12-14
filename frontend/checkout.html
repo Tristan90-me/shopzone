@@ -568,7 +568,12 @@
         sessionStorage.setItem('lastOrder', JSON.stringify(order));
         window.location.href = 'confirmation.html';
       } catch (err) {
-        showToast('Failed to place order. Please try again.', 'error');
+        // apiFetch throws the server's message (e.g. "Only 2 left of ...");
+        // a TypeError means the request never reached the server.
+        const msg = (err instanceof TypeError || !err.message || err.message === 'Server error')
+          ? 'Failed to place order. Please try again.'
+          : err.message;
+        showToast(msg, 'error');
         btn.disabled = false;
         btn.classList.remove('loading');
         btn.innerHTML = `Place Order

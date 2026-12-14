@@ -131,6 +131,7 @@ exports.getBestSellers = async (req, res) => {
     const mongoose = require('mongoose');
 
     const topSellers = await Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' } } },
       { $unwind: '$items' },
       { $match: { 'items.product': { $exists: true, $type: 'objectId' } } },
       { $group: { _id: '$items.product', totalSold: { $sum: '$items.quantity' } } },
