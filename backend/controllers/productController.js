@@ -1,5 +1,99 @@
+const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const { cloudinary } = require('../config/cloudinary');
+
+const MAX_IMAGES = 10;
+
+// A problem with the submitted product that is safe to show the admin.
+class ProductInputError extends Error {}
+
+function requiredText(body, key, label, max) {
+  const value = body[key];
+  if (typeof value !== 'string' || !value.trim()) throw new ProductInputError(`${label} is required`);
+  const text = value.trim();
+  if (text.length > max) throw new ProductInputError(`${label} must be at most ${max} characters`);
+  return text;
+}
+
+function optionalText(body, key, label, max) {
+  const value = body[key];
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') throw new ProductInputError(`${label} must be text`);
+  const text = value.trim();
+  if (text.length > max) throw new ProductInputError(`${label} must be at most ${max} characters`);
+  return text;
+}
+
+function toNumber(value) {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && value.trim() !== '') return Number(value.trim());
+  return NaN;
+}
+
+// Checks the text and number fields of a product form. Throws ProductInputError.
+function readProductFields(body = {}) {
+  const name = requiredText(body, 'name', 'Name', 150);
+  const category = requiredText(body, 'category', 'Category', 60);
+  const description = optionalText(body, 'description', 'Description', 5000);
+
+  const price = toNumber(body.price);
+  if (!Number.isFinite(price) || price <= 0 || price > 10000000) {
+    throw new ProductInputError('Price must be a number greater than 0');
+  }
+
+  const stock = toNumber(body.stock);
+  if (!Number.isInteger(stock) || stock < 0 || stock > 1000000) {
+    throw new ProductInputError('Stock must be a whole number of 0 or more');
+  }
+
+  return { name, category, description, price: Math.round(price * 100) / 100, stock };
+}
+
+// Images the request just uploaded to Cloudinary.
+function uploadedImages(req) {
+  const files = Array.isArray(req.files) ? req.files : [];
+  return {
+    urls: files.map(f => f.path),
+    publicIds: files.map(f => f.filename).filter(Boolean),
+  };
+}
+
+async function destroyImages(publicIds) {
+  for (const pid of publicIds) {
+    try { await cloudinary.uploader.destroy(pid); } catch (err) {
+      console.error('Cloudinary delete failed for', pid, err.message);
+    }
+  }
+}
+
+// The product's current image URLs (older products only have `image`).
+function currentImages(product) {
+  if (product.images && product.images.length) return [...product.images];
+  return product.image ? [product.image] : [];
+}
+
+// Every Cloudinary public id this product has stored.
+function storedPublicIds(product) {
+  const ids = [...(product.imagePublicIds || [])];
+  const legacy = product.get('imagePublicId');
+  if (legacy && !ids.includes(legacy)) ids.push(legacy);
+  return ids;
+}
+
+// Cloudinary URLs end in /<public id>.<ext>, so match an image to its id by URL
+// instead of trusting the two arrays to stay in the same order.
+function publicIdForUrl(url, publicIds) {
+  if (typeof url !== 'string') return undefined;
+  const path = url.split('?')[0];
+  return publicIds.find(pid => path.endsWith('/' + pid) || path.includes('/' + pid + '.'));
+}
+
+function respondWithError(res, err, label) {
+  if (err instanceof ProductInputError) return res.status(400).json({ message: err.message });
+  if (err instanceof mongoose.Error.ValidationError) return res.status(400).json({ message: 'Invalid product data' });
+  console.error(label, err);
+  res.status(500).json({ message: 'Server error' });
+}
 
 // GET /api/products
 exports.getProducts = async (req, res) => {
@@ -18,6 +112,7 @@ exports.getProducts = async (req, res) => {
 // GET /api/products/:id
 exports.getProduct = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Product not found' });
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);
@@ -28,98 +123,97 @@ exports.getProduct = async (req, res) => {
 
 // POST /api/products (admin)
 exports.createProduct = async (req, res) => {
+  const uploaded = uploadedImages(req);
   try {
-    const { name, price, description, category, stock } = req.body;
-
-    const images = req.files ? req.files.map(f => f.path) : [];
-    const imagePublicIds = req.files ? req.files.map(f => f.filename) : [];
-    const image = images[0] || '';
+    const fields = readProductFields(req.body);
+    if (uploaded.urls.length > MAX_IMAGES) {
+      throw new ProductInputError(`A product can have at most ${MAX_IMAGES} images`);
+    }
 
     const product = await Product.create({
-      name, price, description, category, stock,
-      image, images, imagePublicIds,
+      ...fields,
+      image: uploaded.urls[0] || '',
+      images: uploaded.urls,
+      imagePublicIds: uploaded.publicIds,
     });
 
     res.status(201).json(product);
   } catch (err) {
-    console.error('Create product error:', err);
-    res.status(500).json({ message: 'Server error' });
+    // Nothing was saved, so don't leave the new uploads behind on Cloudinary
+    await destroyImages(uploaded.publicIds);
+    respondWithError(res, err, 'Create product error:');
   }
 };
 
 // PUT /api/products/:id (admin)
+// Body: the product fields, plus keptImages (JSON array of the existing image
+// URLs to keep, in order) and any new files under "images".
 exports.updateProduct = async (req, res) => {
+  const uploaded = uploadedImages(req);
   try {
-    const product = await Product.findById(req.params.id);
-    if (!product) return res.status(404).json({ message: 'Product not found' });
-
-    const updates = {
-      name: req.body.name,
-      price: req.body.price,
-      description: req.body.description,
-      category: req.body.category,
-      stock: req.body.stock,
-    };
-
-    // Which existing images to keep (sent from frontend as JSON array)
-    let keptImages = [];
-    let keptPublicIds = [];
-    if (req.body.keptImages) {
-      try {
-        keptImages = JSON.parse(req.body.keptImages);
-        keptPublicIds = JSON.parse(req.body.keptPublicIds || '[]');
-      } catch {}
+    const product = mongoose.isValidObjectId(req.params.id)
+      ? await Product.findById(req.params.id)
+      : null;
+    if (!product) {
+      await destroyImages(uploaded.publicIds);
+      return res.status(404).json({ message: 'Product not found' });
     }
 
-    // Delete removed images from Cloudinary
-    const removedPublicIds = product.imagePublicIds.filter(
-      id => !keptPublicIds.includes(id)
-    );
-    for (const pid of removedPublicIds) {
-      try { await cloudinary.uploader.destroy(pid); } catch {}
+    const fields = readProductFields(req.body);
+
+    const existing = currentImages(product);
+    let kept = existing;
+    if (req.body.keptImages !== undefined) {
+      let requested;
+      try { requested = JSON.parse(req.body.keptImages); } catch { requested = null; }
+      if (!Array.isArray(requested)) throw new ProductInputError('Invalid image list');
+      // Only images the product already has can be kept; ignore anything else
+      kept = [...new Set(requested)].filter(url => existing.includes(url));
     }
 
-    // New uploaded images
-    const newImages = req.files ? req.files.map(f => f.path) : [];
-    const newPublicIds = req.files ? req.files.map(f => f.filename) : [];
+    const images = [...kept, ...uploaded.urls];
+    if (images.length > MAX_IMAGES) {
+      throw new ProductInputError(`A product can have at most ${MAX_IMAGES} images`);
+    }
 
-    // Merge kept + new
-    const allImages = [...keptImages, ...newImages];
-    const allPublicIds = [...keptPublicIds, ...newPublicIds];
+    const knownIds = storedPublicIds(product);
+    const keptIds = kept.map(url => publicIdForUrl(url, knownIds)).filter(Boolean);
+    const removedIds = existing
+      .filter(url => !kept.includes(url))
+      .map(url => publicIdForUrl(url, knownIds))
+      .filter(pid => pid && !keptIds.includes(pid));
 
-    updates.images = allImages;
-    updates.imagePublicIds = allPublicIds;
-    updates.image = allImages[0] || '';
+    product.set({
+      ...fields,
+      images,
+      imagePublicIds: [...keptIds, ...uploaded.publicIds],
+      image: images[0] || '',
+    });
+    await product.save();
 
-    const updated = await Product.findByIdAndUpdate(
-      req.params.id, updates, { new: true }
-    );
+    // Only delete the removed images once the product no longer points at them
+    await destroyImages(removedIds);
 
-    res.json(updated);
+    res.json(product);
   } catch (err) {
-    console.error('Update product error:', err);
-    res.status(500).json({ message: 'Server error' });
+    await destroyImages(uploaded.publicIds);
+    respondWithError(res, err, 'Update product error:');
   }
 };
 
 // DELETE /api/products/:id (admin)
 exports.deleteProduct = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Product not found' });
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
-    // Delete all images from Cloudinary
-    for (const pid of product.imagePublicIds || []) {
-      try { await cloudinary.uploader.destroy(pid); } catch {}
-    }
-    // Also try legacy single image
-    if (product.imagePublicId) {
-      try { await cloudinary.uploader.destroy(product.imagePublicId); } catch {}
-    }
-
     await product.deleteOne();
+    // Delete all images from Cloudinary (including the old single-image field)
+    await destroyImages(storedPublicIds(product));
     res.json({ message: 'Product deleted' });
   } catch (err) {
+    console.error('Delete product error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -128,7 +222,6 @@ exports.deleteProduct = async (req, res) => {
 exports.getBestSellers = async (req, res) => {
   try {
     const Order = require('../models/Order');
-    const mongoose = require('mongoose');
 
     const topSellers = await Order.aggregate([
       { $match: { status: { $ne: 'cancelled' } } },
@@ -153,3 +246,5 @@ exports.getBestSellers = async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
+
+exports._test = { readProductFields, publicIdForUrl };

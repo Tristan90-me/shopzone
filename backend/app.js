@@ -67,7 +67,15 @@ app.use((err, req, res, next) => {
     return res.status(403).json({ message: 'Origin not allowed' });
   }
   if (err.name === 'MulterError') {
-    return res.status(400).json({ message: 'Image upload failed: ' + err.code });
+    const reasons = {
+      LIMIT_FILE_SIZE: 'Each image must be 5 MB or smaller',
+      LIMIT_FILE_COUNT: 'A product can have at most 10 images',
+      LIMIT_UNEXPECTED_FILE: 'A product can have at most 10 images',
+    };
+    return res.status(400).json({ message: reasons[err.code] || 'Image upload failed: ' + err.code });
+  }
+  if (err.expose && status >= 400 && status < 500) {
+    return res.status(status).json({ message: err.message });
   }
   console.error('Unhandled error:', err);
   res.status(status >= 400 && status < 500 ? status : 500)
