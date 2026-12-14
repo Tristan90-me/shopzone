@@ -210,18 +210,28 @@
         <div class="settings-card-body">
           <div class="form-group">
             <label class="form-label" for="newUsername">New Username</label>
-            <input class="form-input" type="text" id="newUsername"
+            <input class="form-input" type="text" id="newUsername" autocomplete="username"
               placeholder="Leave blank to keep current">
           </div>
           <div class="form-group">
             <label class="form-label" for="newPassword">New Password</label>
-            <input class="form-input" type="password" id="newPassword"
-              placeholder="Leave blank to keep current">
+            <input class="form-input" type="password" id="newPassword" autocomplete="new-password"
+              placeholder="At least 8 characters — leave blank to keep current">
           </div>
-          <div class="form-group" style="margin-bottom:0">
-            <label class="form-label" for="confirmPassword">Confirm Password</label>
-            <input class="form-input" type="password" id="confirmPassword"
+          <div class="form-group">
+            <label class="form-label" for="confirmPassword">Confirm New Password</label>
+            <input class="form-input" type="password" id="confirmPassword" autocomplete="new-password"
               placeholder="Repeat new password">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="currentPassword">Current Password</label>
+            <input class="form-input" type="password" id="currentPassword" autocomplete="current-password"
+              placeholder="Required to make any account change">
+          </div>
+          <div style="display:flex;justify-content:flex-end">
+            <button class="btn btn-primary" id="accountBtn" onclick="updateAccount()">
+              Update Account
+            </button>
           </div>
         </div>
       </div>
@@ -391,10 +401,69 @@
       buildCurrencyPills(s.currencyCode || 'USD');
       updateCurrencyPreview();
 
-      // Clear password fields
-      document.getElementById('newUsername').value = '';
-      document.getElementById('newPassword').value = '';
-      document.getElementById('confirmPassword').value = '';
+      clearAccountFields();
+    }
+
+    function clearAccountFields() {
+      ['newUsername', 'newPassword', 'confirmPassword', 'currentPassword']
+        .forEach(id => { document.getElementById(id).value = ''; });
+    }
+
+    /* ── Admin account (username / password) ── */
+    async function updateAccount() {
+      const newUsername = document.getElementById('newUsername').value.trim();
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      const currentPassword = document.getElementById('currentPassword').value;
+
+      if (!newUsername && !newPassword) {
+        showToast('Enter a new username or a new password', 'error');
+        return;
+      }
+      if (newPassword && newPassword.length < 8) {
+        showToast('New password must be at least 8 characters', 'error');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showToast('New passwords do not match', 'error');
+        return;
+      }
+      if (!currentPassword) {
+        showToast('Enter your current password', 'error');
+        document.getElementById('currentPassword').focus();
+        return;
+      }
+
+      const btn = document.getElementById('accountBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner"></div> Updating...';
+
+      try {
+        const res = await fetch(`${API}/auth/update`, {
+          method: 'PUT',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            currentPassword,
+            newUsername: newUsername || undefined,
+            newPassword: newPassword || undefined,
+          }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.message || 'Failed to update account');
+
+        // The server returns a fresh token; the old one stops working after a password change.
+        localStorage.setItem('adminToken', body.token);
+        localStorage.setItem('adminUser', body.username);
+        const nameEl = document.getElementById('adminName');
+        if (nameEl) nameEl.textContent = body.username;
+        clearAccountFields();
+        showToast(body.message || 'Account updated', 'success');
+      } catch (err) {
+        showToast(err instanceof TypeError ? 'Failed to update account' : err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Update Account';
+      }
     }
 
     /* ── Toggle handler ── */
@@ -441,14 +510,6 @@
     }
     /* ── Save settings ── */
     async function saveSettings() {
-      const newPassword = document.getElementById('newPassword').value;
-      const confirmPassword = document.getElementById('confirmPassword').value;
-
-      if (newPassword && newPassword !== confirmPassword) {
-        showToast('Passwords do not match', 'error');
-        return;
-      }
-
       const btn = document.getElementById('saveBtn');
       btn.disabled = true;
       btn.innerHTML = '<div class="spinner"></div> Saving...';
@@ -483,35 +544,7 @@
         }
         currentSettings = await res.json();
         pendingToggles = {};
-
-        // Change password if provided
-        if (newPassword) {
-          const newUsername = document.getElementById('newUsername').value.trim();
-          const adminRes = await fetch(`${API}/auth/update`, {
-            method: 'PUT',
-            headers: authHeaders(),
-            body: JSON.stringify({
-              username: newUsername || undefined,
-              password: newPassword,
-            }),
-          });
-
-          if (!adminRes.ok) {
-            showToast('Settings saved but password update failed', 'error');
-          } else {
-            showToast('Settings and password updated!', 'success');
-            // Re-login needed if username changed
-            if (newUsername) {
-              setTimeout(() => {
-                localStorage.removeItem('adminToken');
-                window.location.href = 'login.html';
-              }, 1500);
-            }
-          }
-        } else {
-          showToast('Settings saved!', 'success');
-        }
-
+        showToast('Settings saved!', 'success');
       } catch (err) {
         showToast(err instanceof TypeError ? 'Failed to save settings' : err.message, 'error');
       } finally {
