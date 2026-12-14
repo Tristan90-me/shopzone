@@ -95,16 +95,35 @@ function respondWithError(res, err, label) {
   res.status(500).json({ message: 'Server error' });
 }
 
-// GET /api/products
+// Search text is matched as plain text, never as a pattern
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// GET /api/products?search=&category=
 exports.getProducts = async (req, res) => {
   try {
     const { search, category } = req.query;
-    let filter = {};
-    if (search) filter.name = { $regex: search, $options: 'i' };
+    if ((search !== undefined && typeof search !== 'string') ||
+        (category !== undefined && typeof category !== 'string')) {
+      return res.status(400).json({ message: 'Invalid search' });
+    }
+    if ((search && search.length > 100) || (category && category.length > 60)) {
+      return res.status(400).json({ message: 'Search is too long' });
+    }
+
+    const filter = {};
+    const text = (search || '').trim();
+    if (text) {
+      // Same as the shop's own search box: name or category contains the text
+      const pattern = { $regex: escapeRegex(text), $options: 'i' };
+      filter.$or = [{ name: pattern }, { category: pattern }];
+    }
     if (category) filter.category = category;
     const products = await Product.find(filter).sort({ createdAt: -1 });
     res.json(products);
   } catch (err) {
+    console.error('Get products error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 };
