@@ -244,14 +244,15 @@
     }
 
     function buildCartItem(item) {
-      var id         = item._id;
-      var name       = item.name;
-      var category   = item.category || '';
+      // Escaped once here: every use below is inside HTML
+      var id         = escapeHtml(item._id);
+      var name       = escapeHtml(item.name);
+      var category   = escapeHtml(item.category || '');
       var price      = item.price;
       var qty        = item.quantity;
       var total      = price * qty;
       var url        = 'product.html?id=' + id;
-      var imgSrc     = item.image || '';
+      var imgSrc     = escapeHtml(item.image || '');
 
       var imgCol = imgSrc
         ? '<img class="cart-item-img" src="' + imgSrc + '" alt="' + name + '" onclick="goProduct(\'' + id + '\')" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
@@ -315,7 +316,7 @@
         cartRows    += buildCartItem(item);
         summaryRows +=
           '<div class="summary-row">'
-          + '<span>' + item.name + ' \u00D7' + item.quantity + '</span>'
+          + '<span>' + escapeHtml(item.name) + ' \u00D7' + item.quantity + '</span>'
           + '<span>' + formatCurrency(item.price * item.quantity) + '</span>'
           + '</div>';
       });

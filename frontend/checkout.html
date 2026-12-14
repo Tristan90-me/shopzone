@@ -463,11 +463,11 @@
         return `
           <div class="summary-item">
             ${imgSrc
-              ? `<img class="summary-item-img" src="${imgSrc}" alt="${item.name}"
+              ? `<img class="summary-item-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.name)}"
                   onerror="this.style.background='var(--bg-subtle)'">`
               : `<div class="summary-item-img" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem">📦</div>`}
             <div class="summary-item-info">
-              <div class="summary-item-name">${item.name}</div>
+              <div class="summary-item-name">${escapeHtml(item.name)}</div>
               <div class="summary-item-qty">Qty: ${item.quantity}</div>
             </div>
             <div class="summary-item-price">${formatCurrency(item.price * item.quantity)}</div>

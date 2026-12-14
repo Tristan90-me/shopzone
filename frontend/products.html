@@ -452,29 +452,8 @@ window.addEventListener('load', () => {
   return formatCurrencyWith(n, _currencySettings || { symbol: '$', position: 'before' });
 }
 
-    function buildProductCard(p) {
-      const inStock = p.stock > 0;
-      const imgSrc = p.image ? p.image : 'images/placeholder.png';
-      return `
-        <div class="product-card" onclick="window.location='product.html?id=${p._id}'">
-          <div class="product-card-img-wrap">
-            <img class="product-card-img" src="${imgSrc}" alt="${p.name}"
-              onerror="this.style.background='var(--bg-subtle)'">
-            ${!inStock ? '<div class="product-card-badge out">Out of Stock</div>' : ''}
-          </div>
-          <div class="product-card-body">
-            <div class="product-card-category">${p.category}</div>
-            <div class="product-card-name">${p.name}</div>
-            <div class="product-card-footer">
-              <div class="product-card-price">${formatCurrency(p.price)}</div>
-              <button class="product-card-add"
-                onclick="event.stopPropagation();${inStock ? `Cart.add(${JSON.stringify(JSON.stringify(p))})` : ''}"
-                ${!inStock ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}
-                title="${inStock ? 'Add to cart' : 'Out of stock'}">+</button>
-            </div>
-          </div>
-        </div>`;
-    }
+    // Product cards come from productCardHtml() in js/cart.js
+    const buildProductCard = (p) => productCardHtml(p);
 
     function applyFilters() {
       let filtered = [...allProducts];
@@ -537,8 +516,8 @@ window.addEventListener('load', () => {
           <span class="category-count">${products.length}</span>
         </button>
         ${cats.map(cat => `
-          <button class="category-item ${activeCategory === cat ? 'active' : ''}" data-cat="${cat}" onclick="selectCategory('${cat}')">
-            ${cat}
+          <button class="category-item ${activeCategory === cat ? 'active' : ''}" data-cat="${escapeHtml(cat)}" onclick="selectCategory(this.dataset.cat)">
+            ${escapeHtml(cat)}
             <span class="category-count">${counts[cat]}</span>
           </button>`).join('')}`;
 
@@ -609,12 +588,9 @@ async function loadBestSellers() {
       grid.innerHTML = '<p style="color:var(--text-light);font-size:13px;grid-column:1/-1">No sales data yet.</p>';
       return;
     }
-    grid.innerHTML = bestSellers.map((p, i) => {
-      const card = buildProductCard(p);
-      // Inject rank badge into the card
-      return card.replace('product-card-img-wrap', `product-card-img-wrap" style="position:relative`)
-        .replace('<div class="product-card-img-wrap"', `<div class="product-card-img-wrap" style="position:relative"><div class="best-seller-rank">#${i + 1} Best Seller</div`);
-    }).join('');
+    grid.innerHTML = bestSellers
+      .map((p, i) => productCardHtml(p, { badge: `#${i + 1} Best Seller` }))
+      .join('');
   } catch {
     document.getElementById('bestSellersGrid').innerHTML = '';
   }

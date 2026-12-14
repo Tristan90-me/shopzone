@@ -140,4 +140,66 @@ function renderFooter() {
   </footer>`;
 }
 
+/* ── Shared storefront helpers ── */
+
+// Make any value safe to insert into HTML (text or a quoted attribute).
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Products shown on the current page, by id, so buttons only need to carry the id.
+const ProductStore = new Map();
+function rememberProducts(list) {
+  (list || []).forEach(p => { if (p && p._id) ProductStore.set(String(p._id), p); });
+  return list;
+}
+function addToCartById(id) {
+  const product = ProductStore.get(String(id));
+  if (product) Cart.add(product);
+}
+
+// 📦 box shown when a product has no image, or its image fails to load.
+const IMG_PLACEHOLDER = '<div class="product-card-img product-card-img-placeholder" aria-hidden="true">📦</div>';
+function imgFallback(img) {
+  img.onerror = null;
+  img.insertAdjacentHTML('afterend', IMG_PLACEHOLDER);
+  img.remove();
+}
+
+// Price using the store's currency settings (loaded by api.js).
+function storePrice(n) {
+  return formatCurrencyWith(n, (typeof _currencySettings !== 'undefined' && _currencySettings)
+    || { symbol: '$', position: 'before' });
+}
+
+// The product card used on the home, products and product pages.
+// options.badge: optional label shown on the image, e.g. "#1 Best Seller".
+function productCardHtml(p, { badge = '' } = {}) {
+  rememberProducts([p]);
+  const id = escapeHtml(p._id);
+  const inStock = p.stock > 0;
+  const image = p.image
+    ? `<img class="product-card-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="imgFallback(this)">`
+    : IMG_PLACEHOLDER;
+  return `
+    <div class="product-card" onclick="window.location='product.html?id=${id}'">
+      <div class="product-card-img-wrap">
+        ${image}
+        ${badge ? `<div class="best-seller-rank">${escapeHtml(badge)}</div>` : ''}
+        ${!inStock ? '<div class="product-card-badge out">Out of Stock</div>' : ''}
+      </div>
+      <div class="product-card-body">
+        <div class="product-card-category">${escapeHtml(p.category)}</div>
+        <div class="product-card-name">${escapeHtml(p.name)}</div>
+        <div class="product-card-footer">
+          <div class="product-card-price">${storePrice(p.price)}</div>
+          ${inStock
+            ? `<button class="product-card-add" data-id="${id}" onclick="event.stopPropagation();addToCartById(this.dataset.id)" title="Add to cart" aria-label="Add ${escapeHtml(p.name)} to cart">+</button>`
+            : `<button class="product-card-add" disabled style="opacity:0.4;cursor:not-allowed" title="Out of stock" aria-label="Out of stock">+</button>`}
+        </div>
+      </div>
+    </div>`;
+}
+
 document.addEventListener('DOMContentLoaded', () => Cart.updateBadge());

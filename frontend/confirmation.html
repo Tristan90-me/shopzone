@@ -433,11 +433,11 @@
         return `
           <div class="order-item">
             ${imgSrc
-              ? `<img class="order-item-img" src="${imgSrc}" alt="${item.name}"
+              ? `<img class="order-item-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.name)}"
                   onerror="this.outerHTML='<div class=\\'order-item-img-placeholder\\'>📦</div>'">`
               : `<div class="order-item-img-placeholder">📦</div>`}
             <div class="order-item-info">
-              <div class="order-item-name">${item.name}</div>
+              <div class="order-item-name">${escapeHtml(item.name)}</div>
               <div class="order-item-qty">Qty: ${item.quantity}</div>
             </div>
             <div class="order-item-price">${formatCurrency(item.price * item.quantity)}</div>
@@ -475,7 +475,7 @@
         ${isDelivery && order.deliveryAddress ? `
         <div class="info-row">
           <span class="info-label">Address</span>
-          <span class="info-val">${order.deliveryAddress}</span>
+          <span class="info-val">${escapeHtml(order.deliveryAddress)}</span>
         </div>` : ''}
         <div class="info-row">
           <span class="info-label">Status</span>
@@ -491,11 +491,11 @@
       document.getElementById('customerDetails').innerHTML = `
         <div class="info-row">
           <span class="info-label">Name</span>
-          <span class="info-val">${order.customer?.name || '—'}</span>
+          <span class="info-val">${escapeHtml(order.customer?.name || '—')}</span>
         </div>
         <div class="info-row">
           <span class="info-label">Phone</span>
-          <span class="info-val">${order.customer?.phone || '—'}</span>
+          <span class="info-val">${escapeHtml(order.customer?.phone || '—')}</span>
         </div>
         <div class="info-row">
           <span class="info-label">Order placed</span>

@@ -459,34 +459,7 @@
   return formatCurrencyWith(n, c);
 }
 
-  function buildProductCard(product) {
-  const inStock = product.stock > 0;
-  const imgSrc = product.image ? product.image : 'images/placeholder.png';
-  const productJson = JSON.stringify(JSON.stringify(product));
-
-  let card = '<div class="product-card" onclick="window.location=\'product.html?id=' + product._id + '\'">';
-  card += '<div class="product-card-img-wrap">';
-  card += '<img class="product-card-img" src="' + imgSrc + '" alt="' + product.name + '" onerror="this.style.background=\'var(--bg-subtle)\'">';
-  if (!inStock) card += '<div class="product-card-badge out">Out of Stock</div>';
-  card += '</div>';
-  card += '<div class="product-card-body">';
-  card += '<div class="product-card-category">' + product.category + '</div>';
-  card += '<div class="product-card-name">' + product.name + '</div>';
-  card += '<div class="product-card-footer">';
-  card += '<div class="product-card-price">' + formatCurrencyWith(product.price, _currencySettings || { symbol: '$', position: 'before' }) + '</div>';
-  if (inStock) {
-    card += '<button class="product-card-add" onclick="event.stopPropagation();addToCart(' + productJson + ')" title="Add to cart">+</button>';
-  } else {
-    card += '<button class="product-card-add" disabled style="opacity:0.4;cursor:not-allowed" title="Out of stock">+</button>';
-  }
-  card += '</div></div></div>';
-  return card;
-}
-
-    function addToCart(productJson) {
-      const product = JSON.parse(productJson);
-      Cart.add(product);
-    }
+  // Product cards come from productCardHtml() in js/cart.js
 
     async function loadFeaturedProducts() {
   try {
@@ -506,7 +479,7 @@ if (products.length === 0) {
         }
 
         // Show first 8
-        grid.innerHTML = products.slice(0, 8).map(buildProductCard).join('');
+        grid.innerHTML = products.slice(0, 8).map(p => productCardHtml(p)).join('');
 
        // Build categories from products — fixed priority order
 const PRIORITY_ORDER = ['Beauty', 'Fashion', 'Electronics', 'Home'];
@@ -529,7 +502,7 @@ catRow.innerHTML = cats.slice(0, 4).map(cat => {
       <div class="cat-photo-bg" style="background-image:url('${meta.image}')"></div>
       <div class="cat-photo-overlay"></div>
       <div class="cat-photo-content">
-        <div class="cat-photo-name">${cat}</div>
+        <div class="cat-photo-name">${escapeHtml(cat)}</div>
         <div class="cat-photo-link">
           Explore Now
           <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
