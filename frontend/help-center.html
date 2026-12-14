@@ -321,7 +321,45 @@
   display: flex; gap: 10px;
   margin-bottom: 28px;
 }
-.lookup-row .form-input { flex: 1; }
+.lookup-row .form-input { flex: 1; min-width: 0; }
+@media (max-width: 600px) {
+  .lookup-row { flex-direction: column; }
+  .lookup-btn { padding: 12px 24px; }
+}
+
+.msg-sent-box {
+  background: #eaf3de;
+  border: 1.5px solid #b9d99a;
+  border-radius: var(--radius-xl);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  animation: fadeUp 0.4s ease;
+}
+.msg-sent-title { font-weight: 700; color: #3b6d11; margin-bottom: 6px; }
+.msg-sent-box p { font-size: 13.5px; color: var(--text); margin: 0; }
+.msg-sent-box .msg-sent-note { font-size: 12.5px; color: var(--text-muted); margin-top: 10px; }
+.msg-ref-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.msg-ref-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: 0.08em;
+  background: var(--bg-card); color: var(--text);
+  border: 1.5px dashed #8fbf63; border-radius: var(--radius);
+  padding: 6px 14px;
+}
+.msg-ref-copy {
+  background: var(--black); color: white; border: none;
+  border-radius: var(--radius); padding: 8px 16px;
+  font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--font-body);
+}
+.saved-threads-title {
+  font-size: 13px; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  margin: 8px 0 12px;
+}
+.reply-thread-ref {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; font-weight: 700; color: var(--text-muted);
+}
 .lookup-btn {
   background: var(--black); color: white;
   border: none; border-radius: var(--radius);
@@ -619,6 +657,16 @@
     <h2>Leave a message and we'll get back to you shortly</h2>
     <p>Have a question about an order, a product, or anything else? Send us a message below.</p>
 
+    <div class="msg-sent-box" id="msgSentBox" style="display:none" role="status" aria-live="polite">
+      <div class="msg-sent-title">✓ Message sent — we'll get back to you shortly</div>
+      <p>Your reference code is below. You'll need it, together with your phone number, to check our reply.</p>
+      <div class="msg-ref-row">
+        <span class="msg-ref-code" id="msgSentRef"></span>
+        <button type="button" class="msg-ref-copy" onclick="copyReference()">Copy</button>
+      </div>
+      <p class="msg-sent-note">We've also saved it on this device, so you can find it under <strong>View Replies</strong>.</p>
+    </div>
+
     <div class="message-form">
       <div class="form-row">
         <div class="form-group">
@@ -654,14 +702,17 @@
   <!-- View replies -->
   <div id="viewTab" class="message-panel" style="display:none">
     <h2>Check Replies</h2>
-    <p>Enter the phone number you used to send your message to see responses.</p>
+    <p>Enter the phone number you used and the reference code you got when you sent your message (it looks like MSG-ABC234).</p>
 
     <div class="lookup-row">
-      <input class="form-input" type="tel" id="lookupPhone" placeholder="Enter your phone number">
+      <input class="form-input" type="tel" id="lookupPhone" placeholder="Your phone number" autocomplete="tel">
+      <input class="form-input" type="text" id="lookupRef" placeholder="Reference, e.g. MSG-ABC234"
+        autocapitalize="characters" spellcheck="false" maxlength="14">
       <button class="lookup-btn" onclick="lookupReplies()">Check</button>
     </div>
 
     <div id="repliesResult"></div>
+    <div id="savedThreads"></div>
   </div>
  </div>
 
@@ -711,6 +762,29 @@ function switchMessageTab(tab, btn) {
   document.getElementById('viewTab').style.display = tab === 'view' ? 'block' : 'none';
 }
 
+// ── Saved message references (this device only) ──
+const SAVED_KEY = 'savedMessageRefs';
+
+function getSavedRefs() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(x => x && x.phone && x.reference) : [];
+  } catch { return []; }
+}
+function saveRef(phone, reference) {
+  try {
+    const list = getSavedRefs().filter(x => x.reference !== reference);
+    list.unshift({ phone, reference, savedAt: new Date().toISOString() });
+    localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 20)));
+    localStorage.setItem('lastMessagePhone', phone);
+  } catch {}
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // Send message
 async function sendMessage() {
   const name = document.getElementById('msgName').value.trim();
@@ -734,12 +808,16 @@ async function sendMessage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, phone, email, orderNumber, message }),
     });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.message || '');
 
-    if (!res.ok) throw new Error();
-
-    // Save phone locally so "View Replies" can auto-fill
-    localStorage.setItem('lastMessagePhone', phone);
-
+    if (body.reference) {
+      saveRef(phone, body.reference);
+      document.getElementById('msgSentRef').textContent = body.reference;
+      const box = document.getElementById('msgSentBox');
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     showToast('Message sent! We\'ll get back to you shortly.', 'success');
 
     document.getElementById('msgName').value = '';
@@ -747,8 +825,8 @@ async function sendMessage() {
     document.getElementById('msgEmail').value = '';
     document.getElementById('msgOrderNum').value = '';
     document.getElementById('msgText').value = '';
-  } catch {
-    showToast('Failed to send message. Please try again.', 'error');
+  } catch (err) {
+    showToast(err.message || 'Failed to send message. Please try again.', 'error');
   } finally {
     btn.disabled = false;
     btn.innerHTML = `Send Message
@@ -756,11 +834,62 @@ async function sendMessage() {
   }
 }
 
-// Lookup replies
+function copyReference() {
+  const ref = document.getElementById('msgSentRef').textContent;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(ref)
+      .then(() => showToast('Reference copied', 'success'))
+      .catch(() => showToast('Couldn\'t copy — please write it down', 'error'));
+  } else {
+    showToast('Please write the code down: ' + ref, 'success');
+  }
+}
+
+async function fetchThread(phone, reference) {
+  const qs = new URLSearchParams({ phone, reference }).toString();
+  const res = await fetch(`${API}/messages/lookup?${qs}`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.message || 'Failed to load replies. Please try again.');
+  return Array.isArray(body) ? body : [];
+}
+
+function renderThread(msg) {
+  const statusClass = ['new', 'read', 'replied'].includes(msg.status) ? msg.status : 'new';
+  const replies = (msg.replies || []).length > 0
+    ? msg.replies.map(r => `
+        <div class="reply-bubble">
+          <div class="reply-bubble-label">Baaba Hanson's Team</div>
+          ${escapeHtml(r.text)}
+        </div>`).join('')
+    : '<div class="no-reply-yet">No reply yet — we\'ll respond shortly.</div>';
+  return `
+    <div class="reply-thread">
+      <div class="reply-thread-header">
+        <span class="reply-thread-date">
+          ${msg.reference ? `<span class="reply-thread-ref">${escapeHtml(msg.reference)}</span> · ` : ''}
+          ${escapeHtml(new Date(msg.createdAt).toLocaleString())}
+        </span>
+        <span class="reply-status ${statusClass}">${statusClass}</span>
+      </div>
+      <div class="original-msg">
+        <strong>You:</strong> ${escapeHtml(msg.message)}
+        ${msg.orderNumber ? `<br><span style="color:var(--text-muted);font-size:12px">Order: ${escapeHtml(msg.orderNumber)}</span>` : ''}
+      </div>
+      ${replies}
+    </div>`;
+}
+
+// Lookup replies (phone + reference code)
 async function lookupReplies() {
   const phone = document.getElementById('lookupPhone').value.trim();
+  const reference = document.getElementById('lookupRef').value.trim();
   if (!phone) {
     showToast('Please enter your phone number', 'error');
+    return;
+  }
+  if (!reference) {
+    showToast('Please enter the reference code from when you sent your message', 'error');
+    document.getElementById('lookupRef').focus();
     return;
   }
 
@@ -768,49 +897,54 @@ async function lookupReplies() {
   resultDiv.innerHTML = '<p style="font-size:13px;color:var(--text-light)">Searching...</p>';
 
   try {
-    const messages = await fetch(`${API}/messages/lookup?phone=${encodeURIComponent(phone)}`)
-      .then(r => r.json());
-
-    if (messages.length === 0) {
+    const threads = await fetchThread(phone, reference);
+    if (threads.length === 0) {
       resultDiv.innerHTML = `
         <div class="empty-state" style="padding:40px 20px">
           <div class="empty-state-icon">📭</div>
-          <h3>No messages found</h3>
-          <p>We couldn't find any messages sent from this phone number.</p>
+          <h3>No message found</h3>
+          <p>Check that the phone number and reference code match the ones you used when sending your message.</p>
         </div>`;
       return;
     }
-
-    resultDiv.innerHTML = messages.map(msg => `
-      <div class="reply-thread">
-        <div class="reply-thread-header">
-          <span class="reply-thread-date">${new Date(msg.createdAt).toLocaleString()}</span>
-          <span class="reply-status ${msg.status}">${msg.status}</span>
-        </div>
-        <div class="original-msg">
-          <strong>You:</strong> ${msg.message}
-          ${msg.orderNumber ? `<br><span style="color:var(--text-muted);font-size:12px">Order: ${msg.orderNumber}</span>` : ''}
-        </div>
-        ${msg.replies.length > 0
-          ? msg.replies.map(r => `
-              <div class="reply-bubble">
-                <div class="reply-bubble-label">Baaba Hanson's Team</div>
-                ${r.text}
-              </div>`).join('')
-          : '<div class="no-reply-yet">No reply yet — we\'ll respond shortly.</div>'}
-      </div>`).join('');
-  } catch {
-    resultDiv.innerHTML = '<p style="font-size:13px;color:#dc2626">Failed to load replies. Please try again.</p>';
+    saveRef(phone, threads[0].reference || reference);
+    resultDiv.innerHTML = threads.map(renderThread).join('');
+    loadSavedThreads(threads[0].reference);
+  } catch (err) {
+    resultDiv.innerHTML = `<p style="font-size:13px;color:#dc2626">${escapeHtml(err.message)}</p>`;
   }
+}
+
+// Show the messages sent from this device, without the customer typing anything
+async function loadSavedThreads(skipReference) {
+  const container = document.getElementById('savedThreads');
+  const saved = getSavedRefs().filter(x => x.reference !== skipReference);
+  if (saved.length === 0) { container.innerHTML = ''; return; }
+
+  const results = await Promise.all(saved.map(s =>
+    fetchThread(s.phone, s.reference).then(t => t[0]).catch(() => null)));
+  const threads = results.filter(Boolean);
+  container.innerHTML = threads.length
+    ? `<div class="saved-threads-title">Messages sent from this device</div>` + threads.map(renderThread).join('')
+    : '';
 }
 
 // Init
 document.getElementById('navbar-root').innerHTML = renderNavbar();
 document.getElementById('footer-root').innerHTML = renderFooter();
 
-// Auto-fill lookup phone if they sent a message before
-const savedPhone = localStorage.getItem('lastMessagePhone');
-if (savedPhone) document.getElementById('lookupPhone').value = savedPhone;
+// Pre-fill the lookup with the most recent message sent from this device
+const latestSaved = getSavedRefs()[0];
+if (latestSaved) {
+  document.getElementById('lookupPhone').value = latestSaved.phone;
+  document.getElementById('lookupRef').value = latestSaved.reference;
+} else {
+  try {
+    const savedPhone = localStorage.getItem('lastMessagePhone');
+    if (savedPhone) document.getElementById('lookupPhone').value = savedPhone;
+  } catch {}
+}
+loadSavedThreads();
   </script>
 </body>
 </html>

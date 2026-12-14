@@ -89,7 +89,7 @@
       <!-- Search -->
       <div class="table-search" style="max-width:320px;margin-bottom:20px">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="text" id="searchInput" placeholder="Search by name or phone..." oninput="filterMessages()">
+        <input type="text" id="searchInput" placeholder="Search by name, phone or reference..." oninput="filterMessages()">
       </div>
 
       <!-- Messages list -->
@@ -352,7 +352,8 @@
         const matchStatus = !activeStatus || m.status === activeStatus;
         const matchSearch = !search ||
           m.name.toLowerCase().includes(search) ||
-          m.phone.includes(search);
+          m.phone.includes(search) ||
+          (m.reference || '').toLowerCase().includes(search);
         return matchStatus && matchSearch;
       });
       filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -387,6 +388,7 @@
           <div class="msg-card-footer">
             <div style="display:flex;align-items:center;gap:10px">
               ${statusBadgeMsg(m.status)}
+              ${m.reference ? `<span class="msg-card-order">${m.reference}</span>` : ''}
               ${m.orderNumber ? `<span class="msg-card-order">Order: ${m.orderNumber}</span>` : ''}
               ${m.replies.length > 0 ? `<span class="msg-card-order">${m.replies.length} repl${m.replies.length > 1 ? 'ies' : 'y'}</span>` : ''}
             </div>
@@ -421,6 +423,11 @@
         <div class="detail-row">
           <span class="detail-label">Email</span>
           <span class="detail-val">${m.email}</span>
+        </div>` : ''}
+        ${m.reference ? `
+        <div class="detail-row">
+          <span class="detail-label">Reference</span>
+          <span class="detail-val">${m.reference}</span>
         </div>` : ''}
         ${m.orderNumber ? `
         <div class="detail-row">
